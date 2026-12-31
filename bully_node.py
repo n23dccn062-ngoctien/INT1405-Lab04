@@ -47,6 +47,7 @@ class BullyNode:
         self._in_election = False
         self._missed_heartbeats = 0
         self._wait_deadline = 0.0
+        self._last_coord_broadcast = 0.0
         self._stop_event = threading.Event()
         self._server = None
         self._server_thread = None
@@ -186,10 +187,11 @@ class BullyNode:
                     self.log(f"[P{self.node_id}] Recv ELECTION from P{sender} -> Reply OK")
                     self.metrics.record("OK")
                     if self.state == NodeState.LEADER:
-                        # Đang là leader hợp lệ -> vừa trả OK vừa khẳng định lại vai trò
-                        threading.Thread(
-                            target=self._broadcast_coordinator, daemon=True
-                        ).start()
+                        # Đang là leader hợp lệ -> chỉ phát lại COORDINATOR nếu lần phát trước không cùng đợt bầu
+                        if time.monotonic() - self._last_coord_broadcast > self.coord_wait_timeout * 0.5:
+                            threading.Thread(
+                                target=self._broadcast_coordinator, daemon=True
+                            ).start()
                     elif not self._in_election:
                         self.start_election_async(reason=f"takeover_from_P{sender}")
                     return {"type": "OK", "from": self.node_id}
@@ -275,6 +277,8 @@ class BullyNode:
         self._broadcast_coordinator()
 
     def _broadcast_coordinator(self):
+        with self._lock:
+            self._last_coord_broadcast = time.monotonic()
         lower = self._lower_peers()
         if lower:
             self.log(
