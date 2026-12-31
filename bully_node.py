@@ -89,6 +89,7 @@ class BullyNode:
             if not self._alive:
                 return
             self._alive = False
+            self.election_epoch += 1
             self.state = NodeState.CRASHED
             self._stop_event.set()
             srv = self._server
@@ -192,7 +193,7 @@ class BullyNode:
                             threading.Thread(
                                 target=self._broadcast_coordinator, daemon=True
                             ).start()
-                    elif not self._in_election:
+                    elif not self._in_election and self.state != NodeState.WAITING_COORDINATOR:
                         self.start_election_async(reason=f"takeover_from_P{sender}")
                     return {"type": "OK", "from": self.node_id}
                 return {"type": "IGNORED", "from": self.node_id}
@@ -253,7 +254,7 @@ class BullyNode:
                     got_ok = True
             except OSError:
                 if len(higher) == 1:
-                    self.log(f"[P{self.node_id}] Timeout waiting for P{peer} -> NEW LEADER!")
+                    self.log(f"[P{self.node_id}] No reply from P{peer}")
                 continue
 
         with self._lock:
@@ -267,7 +268,7 @@ class BullyNode:
             # Không có nút nào lớn hơn phản hồi -> trở thành Leader mới!
             if not higher:
                 self.log(f"[P{self.node_id}] No higher node in cluster -> NEW LEADER!")
-            elif len(higher) > 1:
+            else:
                 self.log(f"[P{self.node_id}] No OK reply from higher nodes -> NEW LEADER!")
             self.coordinator_id = self.node_id
             self.state = NodeState.LEADER

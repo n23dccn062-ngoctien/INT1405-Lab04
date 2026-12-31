@@ -5,8 +5,9 @@ test_bully_challenge_lower_id_coordinator (test_lab04.LeaderElectionTest.test_bu
 test_bully_concurrent_initiators_converge (test_lab04.LeaderElectionTest.test_bully_concurrent_initiators_converge) ... ok
 test_ring_election_exact_2n_messages (test_lab04.LeaderElectionTest.test_ring_election_exact_2n_messages) ... ok
 test_ring_multiple_dead_nodes_bypass (test_lab04.LeaderElectionTest.test_ring_multiple_dead_nodes_bypass) ... ok
+test_real_process_failures (test_processes.ProcessElectionTest.test_real_process_failures) ... ok
 
 ----------------------------------------------------------------------
-Ran 7 tests in 5.270s
+Ran 8 tests in 8.212s
 
 OK

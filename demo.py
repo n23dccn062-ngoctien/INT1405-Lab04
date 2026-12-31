@@ -1,4 +1,5 @@
 """Chạy toàn bộ kịch bản bầu chọn Leader (Bully, Cascading Crash, Recovery, Concurrent, Ring & Benchmark)."""
+from process_demo import process_demo
 import json
 import os
 import time
@@ -8,7 +9,7 @@ from ring_node import RingCluster
 
 
 def run_scenario_1_bully():
-    print("1. Bully Election Protocol (5 Socket Processes P1..P5, P5 Crashed, P2 Detects Timeout)")
+    print("1. Bully Election Protocol (5 TCP Nodes P1..P5, P5 Crashed, P2 Detects Timeout)")
     cluster = BullyCluster(
         node_ids=(1, 2, 3, 4, 5),
         rpc_timeout=0.18,
@@ -59,7 +60,7 @@ def run_scenario_2_cascade_and_recovery():
 
 
 def run_scenario_3_ring_comparison():
-    print("\n3. Ring Election Protocol Comparison (5 Socket Processes P1..P5, P5 Crashed, P2 Initiates)")
+    print("\n3. Ring Election Protocol Comparison (5 TCP Nodes P1..P5, P5 Crashed, P2 Initiates)")
     ring = RingCluster(node_ids=(1, 2, 3, 4, 5), rpc_timeout=0.2)
     try:
         ring.start()
@@ -133,3 +134,4 @@ if __name__ == "__main__":
     run_scenario_2_cascade_and_recovery()
     run_scenario_3_ring_comparison()
     run_benchmark()
+    process_demo()

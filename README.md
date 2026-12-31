@@ -32,7 +32,7 @@
 >
 > 1. Khởi tạo 5 tiến trình nút (`P1..P5`) giao tiếp qua socket.
 > 2. Cài đặt thuật toán bầu chọn **Bully** (và bổ sung **Ring** để đối chiếu độ phức tạp thông điệp).
-> 3. Tiêm lỗi bằng cách ngắt luồng/socket của Coordinator `P5` đang hoạt động.
+> 3. Tiêm lỗi bằng cách dừng tiến trình của Coordinator `P5` đang hoạt động.
 > 4. Kiểm chứng các nút còn lại tự động phát hiện timeout qua heartbeat và bầu ra Leader mới là `P4`.
 
 ### Diễn giải và mục tiêu
@@ -100,7 +100,7 @@ sequenceDiagram
 | Tầng truyền thông TCP | `transport.py` (`ThreadingNodeServer`, `send_rpc`, `QueueLogger`, `MessageMetrics`) | Đóng gói khung 4 byte + JSON UTF-8, phục vụ đa luồng, ghi log tuần tự qua hàng đợi và đếm thông điệp an toàn luồng. |
 | Cụm Bully & FSM | `bully_node.py` (`NodeState`, `BullyNode`, `BullyCluster`) | 5 trạng thái (`FOLLOWER`, `ELECTION`, `WAITING_COORDINATOR`, `LEADER`, `CRASHED`), heartbeat tự động, `election_epoch`, `crash()` và `recover_node()`. |
 | Cụm Ring đối chiếu | `ring_node.py` (`RingNode`, `RingCluster`) | Chuyển tiếp `RING_ELECTION` và `RING_COORDINATOR`, tự bỏ qua nút chết và tách riêng `RING_PROBE_FAIL`. |
-| Kịch bản & Kiểm thử | `demo.py`, `test_lab04.py` | Chạy 4 kịch bản thực nghiệm (bao gồm benchmark `N = 3..7`) và 7 bài kiểm thử tích hợp TCP socket thật. |
+| Kịch bản & Kiểm thử | `demo.py`, `test_lab04.py` | Chạy bảy phần demo, gồm benchmark và ba tình huống trên cụm năm tiến trình. |
 
 ## 5. Giao thức thông điệp và xử lý tình huống biên
 
@@ -114,12 +114,12 @@ Mỗi thông điệp TCP gồm 4 byte độ dài big-endian (tối đa `65536` b
 | `COORDINATOR` | `{"type":"COORDINATOR","leader":i}` | Chấp nhận nếu `leader >= node_id` (tăng `election_epoch`); phản bác `CHALLENGED` nếu `leader < node_id`. |
 | `RING_ELECTION` / `RING_COORDINATOR` | `{"initiator":s,"candidates":[...]}` | Đi trọn một vòng qua các nút sống, bầu `max(candidates)`. |
 
-**Chi tiết phân tích độ phức tạp và 6 tình huống biên** (race `COORDINATOR` đến sớm, khởi xướng đồng thời, sự cố dây chuyền, nút cũ hồi phục, Leader ID thấp giả mạo, và phân vùng mạng split-brain) được trình bày đầy đủ kèm biểu đồ SVG trong **[Design_Report_Lab04.pdf](Design_Report_Lab04.pdf)**.
+Phân tích chi phí thông điệp, xử lý lỗi và giới hạn khi mạng phân vùng nằm trong [báo cáo thiết kế hai trang](Design_Report_Lab04.pdf).
 
 ## 6. Công nghệ sử dụng
 
 - **Python 3.10+ (thư viện chuẩn):** `socket`, `socketserver`, `threading`, `queue`, `json`, `enum`, `time`, `unittest`.
-- **GitHub Actions:** Kiểm thử tự động trên macOS qua `.github/workflows/macos.yml`.
+- **GitHub Actions:** Chạy demo và unittest với Python 3.12 trên Ubuntu qua `.github/workflows/macos.yml`.
 
 ## 7. Cấu trúc thư mục
 
@@ -128,13 +128,15 @@ INT1405-Lab04/
 ├── transport.py                 # TCP framing 4-byte + JSON, QueueLogger, MessageMetrics
 ├── bully_node.py                # Thuật toán Bully, FSM, heartbeat và election_epoch
 ├── ring_node.py                 # Thuật toán Ring đối chiếu định lượng
-├── demo.py                      # Chạy 4 kịch bản thực nghiệm & benchmark N=3..7
+├── demo.py                      # Chạy cả bảy phần, gồm benchmark N=3..7
+├── process_demo.py              # 5 PID, TCP giữa các nút Bully
+├── test_processes.py            # Dừng tiến trình và kiểm tra hội tụ
 ├── test_lab04.py                # 7 bài kiểm thử tích hợp TCP socket thật
 ├── results/
-│   ├── demo_trace.txt           # Nhật ký đầy đủ 4 kịch bản chạy demo.py
-│   ├── unit_tests.txt           # Nhật ký chạy 7 kiểm thử
+│   ├── demo_trace.txt           # Nhật ký đầy đủ 7 phần chạy demo.py
+│   ├── unit_tests.txt           # Nhật ký chạy 8 kiểm thử
 │   └── benchmark.json           # Số liệu đo số thông điệp N=3..7
-├── screenshots/                 # 4 ảnh chụp màn hình nền đen chữ trắng
+├── screenshots/                 # 6 ảnh chụp màn hình nền đen chữ trắng
 ├── Design_Report_Lab04.pdf      # Báo cáo thiết kế kiến trúc 2 trang (A4)
 ├── Cau_hoi_lecture04.pdf        # Bài làm câu hỏi cuối Lecture 04
 ├── .github/workflows/macos.yml
@@ -156,6 +158,8 @@ cd INT1405-Lab04
 |---|---|---|
 | Chạy toàn bộ mô phỏng & benchmark | `py demo.py` | `python3 demo.py` |
 | Chạy kiểm thử tự động | `py -m unittest -v` | `python3 -m unittest -v` |
+
+Để chạy riêng bài bầu chọn năm tiến trình, dùng `py process_demo.py` trên Windows hoặc `python3 process_demo.py` trên macOS/Linux. Phần 1–4 dùng các nút TCP chạy bằng luồng trong cùng tiến trình để dễ điều khiển lịch khởi xướng và đo số bản tin. Phần 5–7 dùng năm tiến trình con, mỗi tiến trình giữ một bản sao danh bạ và trạng thái riêng. Pipe chỉ dùng để khởi động và đọc kết quả.
 
 Mỗi kịch bản tự cấp cổng TCP loopback trống, chạy các luồng server/heartbeat riêng biệt, sau đó tự đóng socket và thu dọn toàn bộ luồng.
 
@@ -187,13 +191,25 @@ Ring Election vượt qua `P5` đã sập, tích lũy `[2, 3, 4, 1]`, chọn `P4
 
 ![Trace Ring Election và bảng benchmark](screenshots/03_ring_and_benchmark.png)
 
+### Kịch bản 5. Dừng tiến trình P5
+
+Năm PID và năm cổng TCP được in trước khi tiêm lỗi. Sau hai lần thăm dò thất bại, P2 khởi xướng; P4 không nhận OK từ ID cao hơn và phát COORDINATOR. Dòng `Views` tổng hợp trạng thái do từng tiến trình còn sống trả về. PID, cổng và thứ tự các dòng độc lập có thể thay đổi theo lần chạy.
+
+![Năm PID và các nút chấp nhận P4](screenshots/05_process_election.png)
+
+### Kịch bản 6–7. Mất follower và chỉ còn một nút
+
+Dừng P1 trong khi P4 vẫn trả heartbeat: số lần gửi ELECTION của từng nút sống giữ nguyên suốt cửa sổ 750 ms. Sau khi dừng tiếp P3 và P4, P2 tự bầu mình vì không còn ID cao hơn trả lời. Có thể đối chiếu cả hai tình huống trong [nhật ký đầy đủ](results/demo_trace.txt).
+
+![Hai tình huống lỗi sau khi P4 thắng](screenshots/06_follower_and_survivor.png)
+
 ### Kết quả unittest
 
 ![Kết quả kiểm thử](screenshots/04_unit_tests.png)
 
 ## 11. Kiểm thử và xử lý ngoại lệ
 
-Bộ [7 kiểm thử tích hợp](test_lab04.py) chạy trên TCP socket thật đạt 100% trong `5.270s` ([log kiểm thử](results/unit_tests.txt) · [Workflow macOS](.github/workflows/macos.yml)):
+Bảy [kiểm thử giao thức](test_lab04.py) và một [kiểm thử đa tiến trình](test_processes.py) đều đạt ([log kiểm thử](results/unit_tests.txt) · [Workflow CI trên Ubuntu](.github/workflows/macos.yml)):
 
 | Mã | Nội dung kiểm thử | Mong đợi | Trạng thái |
 |---|---|---|---|
@@ -204,9 +220,10 @@ Bộ [7 kiểm thử tích hợp](test_lab04.py) chạy trên TCP socket thật 
 | TC05 | Nút ID thấp (`P2`) gửi `COORDINATOR` trái phép tới `P4` | `P4` trả `CHALLENGED` và bầu lại về `P5` | Đạt |
 | TC06 | Ring Election khi `P5` dừng | Bỏ qua `P5`, bầu `P4` với đúng `8` gói tin | Đạt |
 | TC07 | Ring Election khi mất liên tiếp `P4` và `P5` | Vượt qua cả hai nút chết, bầu `P3` với đúng `6` gói tin | Đạt |
+| TC08 | Dừng PID của leader, follower và các nút kế tiếp | Năm PID riêng; chuyển từ P5 sang P4 và cuối cùng chỉ còn P2 | Đạt |
 
 *Lưu ý thiết kế:* Bản thử nghiệm đầu tiên gặp lỗi race condition ở `N = 6` khi gói `COORDINATOR` đến `P1` trong lúc luồng `_run_election` của `P1` còn đang chờ timeout trên `P6`, dẫn tới ghi đè ngược sang `WAITING_COORDINATOR`. Cơ chế `election_epoch` đã giải quyết dứt điểm tình huống này.
 
 ## 12. Kết luận
 
-Hệ thống đã cài đặt hoàn chỉnh thuật toán bầu chọn **Bully** (và đối chiếu với **Ring**) trên 5 tiến trình TCP socket đa luồng, tích hợp phát hiện lỗi Coordinator tự động qua heartbeat, xử lý sạch các tình huống biên và ghi nhận số liệu thực nghiệm khớp tuyệt đối với công thức lý thuyết cho `N = 3..7`. Toàn bộ phân tích kiến trúc, sơ đồ FSM, biểu đồ benchmark và đánh giá mở rộng theo hướng Raft/ZAB được trình bày chi tiết trong [Design_Report_Lab04.pdf](Design_Report_Lab04.pdf).
+Trong phép thử trên loopback, dừng P5 làm các nút còn sống thống nhất P4. Ring dùng hai lượt truyền qua vòng sống khi có một nút khởi xướng. Bully có thể tốn nhiều thông điệp hơn khi nút nhỏ nhất phát động. Các kết quả dựa trên giả định những nút còn sống liên lạc được với nhau. Khi mạng bị chia cắt, timeout không đủ để phân biệt nút đã chết với nút đang bị cô lập.

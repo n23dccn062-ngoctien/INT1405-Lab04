@@ -1,13 +1,14 @@
-1. Bully Election Protocol (5 Socket Processes P1..P5, P5 Crashed, P2 Detects Timeout)
+1. Bully Election Protocol (5 TCP Nodes P1..P5, P5 Crashed, P2 Detects Timeout)
 [SYSTEM] Active Leader P5 terminated.
 [P2] Timeout detected! Initiating Election...
 [P2] Send ELECTION -> P3, P4, P5
 [P3] Recv ELECTION from P2 -> Reply OK
 [P3] Send ELECTION -> P4, P5
-[P4] Recv ELECTION from P3 -> Reply OK
-[P4] Send ELECTION -> P5
 [P4] Recv ELECTION from P2 -> Reply OK
-[P4] Timeout waiting for P5 -> NEW LEADER!
+[P4] Send ELECTION -> P5
+[P4] Recv ELECTION from P3 -> Reply OK
+[P4] No reply from P5
+[P4] No OK reply from higher nodes -> NEW LEADER!
 [P4] Broadcast COORDINATOR victory to P1, P2, P3
 [P1] Accepted COORDINATOR P4 (state=FOLLOWER)
 [P2] Accepted COORDINATOR P4 (state=FOLLOWER)
@@ -16,34 +17,35 @@
 
 2. Cascading Coordinator Failure (P4 -> P3) & Recovery Re-join (P5 Reclaims Leadership)
 [SYSTEM] Active Leader P5 terminated.
+[P4] Timeout detected! Initiating Election...
 [P2] Timeout detected! Initiating Election...
 [P1] Timeout detected! Initiating Election...
-[P4] Timeout detected! Initiating Election...
 [P3] Timeout detected! Initiating Election...
-[P3] Send ELECTION -> P4, P5
+[P2] Send ELECTION -> P3, P4, P5
 [P1] Send ELECTION -> P2, P3, P4, P5
 [P4] Send ELECTION -> P5
-[P2] Send ELECTION -> P3, P4, P5
+[P3] Send ELECTION -> P4, P5
+[P3] Recv ELECTION from P2 -> Reply OK
 [P2] Recv ELECTION from P1 -> Reply OK
 [P4] Recv ELECTION from P3 -> Reply OK
-[P3] Recv ELECTION from P2 -> Reply OK
-[P4] Recv ELECTION from P2 -> Reply OK
 [P3] Recv ELECTION from P1 -> Reply OK
+[P4] Recv ELECTION from P2 -> Reply OK
 [P4] Recv ELECTION from P1 -> Reply OK
-[P4] Timeout waiting for P5 -> NEW LEADER!
+[P4] No reply from P5
+[P4] No OK reply from higher nodes -> NEW LEADER!
 [P4] Broadcast COORDINATOR victory to P1, P2, P3
 [P1] Accepted COORDINATOR P4 (state=FOLLOWER)
 [P2] Accepted COORDINATOR P4 (state=FOLLOWER)
 [P3] Accepted COORDINATOR P4 (state=FOLLOWER)
 [SYSTEM] Active Leader P4 terminated.
-[P2] Timeout detected! Initiating Election...
-[P2] Send ELECTION -> P3, P4, P5
-[P3] Recv ELECTION from P2 -> Reply OK
-[P3] Send ELECTION -> P4, P5
+[P3] Timeout detected! Initiating Election...
 [P1] Timeout detected! Initiating Election...
+[P3] Send ELECTION -> P4, P5
 [P1] Send ELECTION -> P2, P3, P4, P5
 [P2] Recv ELECTION from P1 -> Reply OK
+[P2] Send ELECTION -> P3, P4, P5
 [P3] Recv ELECTION from P1 -> Reply OK
+[P3] Recv ELECTION from P2 -> Reply OK
 [P3] No OK reply from higher nodes -> NEW LEADER!
 [P3] Broadcast COORDINATOR victory to P1, P2
 [P1] Accepted COORDINATOR P3 (state=FOLLOWER)
@@ -56,7 +58,7 @@
 [P3] Accepted COORDINATOR P5 (state=FOLLOWER)
 --- Scenario 2 Summary: P5 crash -> P4 | P4 crash -> P3 | P5 recover -> P5 ---
 
-3. Ring Election Protocol Comparison (5 Socket Processes P1..P5, P5 Crashed, P2 Initiates)
+3. Ring Election Protocol Comparison (5 TCP Nodes P1..P5, P5 Crashed, P2 Initiates)
 [SYSTEM] Ring Active Leader P5 terminated.
 [P2] Ring timeout detected! Forwarding RING_ELECTION [2]
 [P3] Recv RING_ELECTION -> appended P3 -> [2, 3]
@@ -75,3 +77,35 @@ N=4 (alive=3) | Bully Best= 3 | Bully Worst=11 | Ring= 6
 N=5 (alive=4) | Bully Best= 4 | Bully Worst=19 | Ring= 8
 N=6 (alive=5) | Bully Best= 5 | Bully Worst=29 | Ring=10
 N=7 (alive=6) | Bully Best= 6 | Bully Worst=41 | Ring=12
+5. Five OS processes: terminate P5, observe automatic election
+P1: PID=19004 TCP=('127.0.0.1', 56776)
+P2: PID=4668 TCP=('127.0.0.1', 56777)
+P3: PID=21604 TCP=('127.0.0.1', 56778)
+P4: PID=18508 TCP=('127.0.0.1', 56779)
+P5: PID=22900 TCP=('127.0.0.1', 56780)
+Terminated P5, PID=22900, exit=-15
+[P2] Timeout detected! Initiating Election...
+[P2] Send ELECTION -> P3, P4, P5
+[P3] Recv ELECTION from P2 -> Reply OK
+[P3] Send ELECTION -> P4, P5
+[P4] Recv ELECTION from P2 -> Reply OK
+[P4] Send ELECTION -> P5
+[P4] Recv ELECTION from P3 -> Reply OK
+[P4] No reply from P5
+[P4] No OK reply from higher nodes -> NEW LEADER!
+[P4] Broadcast COORDINATOR victory to P1, P2, P3
+[P1] Accepted COORDINATOR P4 (state=FOLLOWER)
+[P2] Accepted COORDINATOR P4 (state=FOLLOWER)
+[P3] Accepted COORDINATOR P4 (state=FOLLOWER)
+Views: P1=FOLLOWER(P4), P2=FOLLOWER(P4), P3=FOLLOWER(P4), P4=LEADER(P4)
+6. Follower crash while P4 remains healthy
+Terminated P1, PID=19004, exit=-15
+P2, P3 and P4 still agree on P4; no new ELECTION during observation.
+7. Last survivor after P3 and P4 terminate
+Terminated P3, PID=21604, exit=-15
+Terminated P4, PID=18508, exit=-15
+[P2] Timeout detected! Initiating Election...
+[P2] Send ELECTION -> P3, P4, P5
+[P2] No OK reply from higher nodes -> NEW LEADER!
+[P2] Broadcast COORDINATOR victory to P1
+Views: P2=LEADER(P2)
