@@ -1,0 +1,12 @@
+test_bully_automated_failure_detection_and_p4_elected (test_lab04.LeaderElectionTest.test_bully_automated_failure_detection_and_p4_elected) ... ok
+test_bully_best_and_worst_case_message_counts (test_lab04.LeaderElectionTest.test_bully_best_and_worst_case_message_counts) ... ok
+test_bully_cascading_crash_and_recovery (test_lab04.LeaderElectionTest.test_bully_cascading_crash_and_recovery) ... ok
+test_bully_challenge_lower_id_coordinator (test_lab04.LeaderElectionTest.test_bully_challenge_lower_id_coordinator) ... ok
+test_bully_concurrent_initiators_converge (test_lab04.LeaderElectionTest.test_bully_concurrent_initiators_converge) ... ok
+test_ring_election_exact_2n_messages (test_lab04.LeaderElectionTest.test_ring_election_exact_2n_messages) ... ok
+test_ring_multiple_dead_nodes_bypass (test_lab04.LeaderElectionTest.test_ring_multiple_dead_nodes_bypass) ... ok
+
+----------------------------------------------------------------------
+Ran 7 tests in 5.270s
+
+OK

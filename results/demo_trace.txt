@@ -1,0 +1,77 @@
+1. Bully Election Protocol (5 Socket Processes P1..P5, P5 Crashed, P2 Detects Timeout)
+[SYSTEM] Active Leader P5 terminated.
+[P2] Timeout detected! Initiating Election...
+[P2] Send ELECTION -> P3, P4, P5
+[P3] Recv ELECTION from P2 -> Reply OK
+[P3] Send ELECTION -> P4, P5
+[P4] Recv ELECTION from P3 -> Reply OK
+[P4] Send ELECTION -> P5
+[P4] Recv ELECTION from P2 -> Reply OK
+[P4] Timeout waiting for P5 -> NEW LEADER!
+[P4] Broadcast COORDINATOR victory to P1, P2, P3
+[P1] Accepted COORDINATOR P4 (state=FOLLOWER)
+[P2] Accepted COORDINATOR P4 (state=FOLLOWER)
+[P3] Accepted COORDINATOR P4 (state=FOLLOWER)
+--- Scenario 1 Summary: New Leader = P4 | Election messages = 12 | breakdown = {'PING': 3, 'ELECTION': 6, 'OK': 3, 'COORDINATOR': 3, 'PONG': 1} ---
+
+2. Cascading Coordinator Failure (P4 -> P3) & Recovery Re-join (P5 Reclaims Leadership)
+[SYSTEM] Active Leader P5 terminated.
+[P2] Timeout detected! Initiating Election...
+[P1] Timeout detected! Initiating Election...
+[P4] Timeout detected! Initiating Election...
+[P3] Timeout detected! Initiating Election...
+[P3] Send ELECTION -> P4, P5
+[P1] Send ELECTION -> P2, P3, P4, P5
+[P4] Send ELECTION -> P5
+[P2] Send ELECTION -> P3, P4, P5
+[P2] Recv ELECTION from P1 -> Reply OK
+[P4] Recv ELECTION from P3 -> Reply OK
+[P3] Recv ELECTION from P2 -> Reply OK
+[P4] Recv ELECTION from P2 -> Reply OK
+[P3] Recv ELECTION from P1 -> Reply OK
+[P4] Recv ELECTION from P1 -> Reply OK
+[P4] Timeout waiting for P5 -> NEW LEADER!
+[P4] Broadcast COORDINATOR victory to P1, P2, P3
+[P1] Accepted COORDINATOR P4 (state=FOLLOWER)
+[P2] Accepted COORDINATOR P4 (state=FOLLOWER)
+[P3] Accepted COORDINATOR P4 (state=FOLLOWER)
+[SYSTEM] Active Leader P4 terminated.
+[P2] Timeout detected! Initiating Election...
+[P2] Send ELECTION -> P3, P4, P5
+[P3] Recv ELECTION from P2 -> Reply OK
+[P3] Send ELECTION -> P4, P5
+[P1] Timeout detected! Initiating Election...
+[P1] Send ELECTION -> P2, P3, P4, P5
+[P2] Recv ELECTION from P1 -> Reply OK
+[P3] Recv ELECTION from P1 -> Reply OK
+[P3] No OK reply from higher nodes -> NEW LEADER!
+[P3] Broadcast COORDINATOR victory to P1, P2
+[P1] Accepted COORDINATOR P3 (state=FOLLOWER)
+[P2] Accepted COORDINATOR P3 (state=FOLLOWER)
+[SYSTEM] Node P5 recovered and re-joining cluster...
+[P5] No higher node in cluster -> NEW LEADER!
+[P5] Broadcast COORDINATOR victory to P1, P2, P3, P4
+[P1] Accepted COORDINATOR P5 (state=FOLLOWER)
+[P2] Accepted COORDINATOR P5 (state=FOLLOWER)
+[P3] Accepted COORDINATOR P5 (state=FOLLOWER)
+--- Scenario 2 Summary: P5 crash -> P4 | P4 crash -> P3 | P5 recover -> P5 ---
+
+3. Ring Election Protocol Comparison (5 Socket Processes P1..P5, P5 Crashed, P2 Initiates)
+[SYSTEM] Ring Active Leader P5 terminated.
+[P2] Ring timeout detected! Forwarding RING_ELECTION [2]
+[P3] Recv RING_ELECTION -> appended P3 -> [2, 3]
+[P4] Recv RING_ELECTION -> appended P4 -> [2, 3, 4]
+[P1] Recv RING_ELECTION -> appended P1 -> [2, 3, 4, 1]
+[P2] RING_ELECTION returned with [2, 3, 4, 1] -> MAX ID = P4. Sending RING_COORDINATOR...
+[P3] Accepted RING_COORDINATOR P4
+[P4] Accepted RING_COORDINATOR P4
+[P1] Accepted RING_COORDINATOR P4
+[P2] RING_COORDINATOR completed full ring (Leader = P4)
+--- Scenario 3 Summary: New Leader = P4 | Ring delivered = 8 (= 2 * 4 alive) | breakdown = {'RING_ELECTION': 4, 'RING_PROBE_FAIL': 2, 'RING_COORDINATOR': 4} ---
+
+4. Empirical Message Complexity Benchmark (Real TCP Sockets, N = 3..7)
+N=3 (alive=2) | Bully Best= 2 | Bully Worst= 5 | Ring= 4
+N=4 (alive=3) | Bully Best= 3 | Bully Worst=11 | Ring= 6
+N=5 (alive=4) | Bully Best= 4 | Bully Worst=19 | Ring= 8
+N=6 (alive=5) | Bully Best= 5 | Bully Worst=29 | Ring=10
+N=7 (alive=6) | Bully Best= 6 | Bully Worst=41 | Ring=12

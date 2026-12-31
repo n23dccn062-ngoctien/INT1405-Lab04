@@ -1,0 +1,37 @@
+[
+  {
+    "N": 3,
+    "alive": 2,
+    "bully_best": 2,
+    "bully_worst": 5,
+    "ring": 4
+  },
+  {
+    "N": 4,
+    "alive": 3,
+    "bully_best": 3,
+    "bully_worst": 11,
+    "ring": 6
+  },
+  {
+    "N": 5,
+    "alive": 4,
+    "bully_best": 4,
+    "bully_worst": 19,
+    "ring": 8
+  },
+  {
+    "N": 6,
+    "alive": 5,
+    "bully_best": 5,
+    "bully_worst": 29,
+    "ring": 10
+  },
+  {
+    "N": 7,
+    "alive": 6,
+    "bully_best": 6,
+    "bully_worst": 41,
+    "ring": 12
+  }
+]
